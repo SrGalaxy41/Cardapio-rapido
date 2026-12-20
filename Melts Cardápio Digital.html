@@ -1,0 +1,1545 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Melts - Karaoke Gastro Bar | Cardápio & Comanda</title>
+
+  <!-- PWA & Mobile Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Melts Bar" />
+  <meta name="theme-color" content="#121212" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            bgDark: '#121212',
+            cardDark: '#1E1E1E',
+            borderDark: '#2E2E2E',
+            meltsYellow: '#F5C518',
+            meltsYellowHover: '#e0b210',
+            textMuted: '#A0A0A0'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Custom Styles for Smooth Mobile UX -->
+  <style>
+    body {
+      background-color: #121212;
+      color: #FFFFFF;
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    /* Hide scrollbar for category pills */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Bottom Sheet Slide Animation */
+    .sheet-backdrop {
+      transition: opacity 0.25s ease;
+    }
+    .sheet-panel {
+      transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    .sheet-hidden .sheet-backdrop {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .sheet-hidden .sheet-panel {
+      transform: translateY(100%);
+    }
+
+    /* Toast animation */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translate(-50%, 16px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-anim {
+      animation: fadeSlideUp 0.25s ease forwards;
+    }
+
+    /* Safe area bottom padding for notched phones */
+    .safe-pb {
+      padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    }
+  </style>
+</head>
+<body class="bg-bgDark text-white antialiased selection:bg-meltsYellow selection:text-black">
+
+  <!-- ======================= TOP STICKY HEADER ======================= -->
+  <header class="sticky top-0 z-30 bg-bgDark/95 backdrop-blur-md border-b border-borderDark">
+    <div class="max-w-lg mx-auto px-4 pt-3 pb-2">
+      <!-- Row 1: Brand + Shared Tab Chip -->
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-meltsYellow text-black flex items-center justify-center font-extrabold text-lg shrink-0 shadow-md">
+            M
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base font-extrabold tracking-tight leading-tight truncate">Melts</h1>
+            <p class="text-[11px] text-textMuted font-medium leading-tight truncate">Karaoke Gastro Bar</p>
+          </div>
+        </div>
+
+        <!-- Clickable Comanda Chip -->
+        <button
+          id="openComandaModalBtn"
+          type="button"
+          class="flex items-center gap-1.5 bg-cardDark hover:bg-[#2a2a2a] active:scale-95 transition border border-meltsYellow/50 text-meltsYellow px-3 py-1.5 rounded-full text-xs font-bold shrink-0 shadow-sm"
+          aria-label="Gerenciar Comanda Compartilhada"
+        >
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
+          <span>Comanda #<span id="headerComandaId">102</span></span>
+          <svg class="w-3.5 h-3.5 opacity-80" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Row 2: Instant Search Input -->
+      <div class="relative mb-2.5">
+        <svg class="w-4 h-4 text-textMuted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+        </svg>
+        <input
+          id="searchInput"
+          type="search"
+          placeholder="Buscar burger, batata, drink, cerveja..."
+          class="w-full bg-cardDark border border-borderDark focus:border-meltsYellow focus:outline-none rounded-xl pl-9 pr-9 py-2.5 text-sm text-white placeholder-textMuted transition"
+        />
+        <button
+          id="clearSearchBtn"
+          type="button"
+          class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-textMuted hover:text-white"
+          aria-label="Limpar busca"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Row 3: Scrollable Category Pills -->
+      <nav id="categoryNav" class="flex gap-2 overflow-x-auto no-scrollbar pb-1" aria-label="Categorias do cardápio"></nav>
+    </div>
+  </header>
+
+  <!-- ======================= MAIN MENU LIST ======================= -->
+  <main id="menuContainer" class="max-w-lg mx-auto px-4 pt-4 pb-32 space-y-6"></main>
+
+  <!-- ======================= FIXED BOTTOM CART BAR ======================= -->
+  <div id="bottomCartBar" class="fixed bottom-0 left-0 right-0 z-30 max-w-lg mx-auto px-4 pb-4 pt-2 pointer-events-none safe-pb transition-transform duration-300 translate-y-full">
+    <button
+      id="openCartBtn"
+      type="button"
+      class="pointer-events-auto w-full bg-meltsYellow hover:bg-meltsYellowHover active:scale-[0.98] transition text-black font-bold rounded-2xl px-4 py-3.5 shadow-xl shadow-black/60 flex items-center justify-between"
+    >
+      <div class="flex items-center gap-2.5">
+        <span id="cartBarCount" class="bg-black text-meltsYellow text-xs font-extrabold px-2.5 py-1 rounded-full min-w-[28px] text-center">0</span>
+        <span class="text-sm font-extrabold">Ver Comanda</span>
+      </div>
+      <div class="text-right">
+        <span id="cartBarTotal" class="text-base font-extrabold">R$ 0,00</span>
+      </div>
+    </button>
+  </div>
+
+  <!-- ======================= ITEM OPTIONS BOTTOM SHEET ======================= -->
+  <div id="itemSheet" class="fixed inset-0 z-50 sheet-hidden pointer-events-none" aria-hidden="true">
+    <div id="itemSheetBackdrop" class="sheet-backdrop fixed inset-0 bg-black/70 backdrop-blur-xs"></div>
+    <div class="sheet-panel fixed bottom-0 left-0 right-0 max-w-lg mx-auto bg-cardDark border-t border-borderDark rounded-t-3xl max-h-[88vh] flex flex-col safe-pb shadow-2xl">
+      <!-- Drag Handle -->
+      <div class="flex justify-center pt-3 pb-1 shrink-0">
+        <div class="w-10 h-1 rounded-full bg-borderDark"></div>
+      </div>
+      <!-- Header -->
+      <div class="px-5 pb-3 border-b border-borderDark flex items-start justify-between gap-3 shrink-0">
+        <div>
+          <h2 id="sheetTitle" class="text-lg font-extrabold leading-tight"></h2>
+          <p id="sheetDesc" class="text-xs text-textMuted mt-1 leading-relaxed"></p>
+        </div>
+        <button id="closeItemSheetBtn" type="button" class="p-1.5 rounded-full bg-bgDark text-textMuted hover:text-white shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <!-- Scrollable Options Body -->
+      <div id="sheetBody" class="px-5 py-4 overflow-y-auto space-y-5 flex-1"></div>
+      <!-- Footer CTA -->
+      <div class="px-5 pt-3 border-t border-borderDark shrink-0">
+        <button
+          id="sheetAddBtn"
+          type="button"
+          class="w-full bg-meltsYellow hover:bg-meltsYellowHover active:scale-[0.98] transition text-black font-extrabold py-3.5 rounded-2xl flex items-center justify-between px-5 text-sm shadow-lg"
+        >
+          <span>Adicionar à Comanda</span>
+          <span id="sheetPricePreview">R$ 0,00</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================= CART / COMANDA DRAWER ======================= -->
+  <div id="cartSheet" class="fixed inset-0 z-50 sheet-hidden pointer-events-none" aria-hidden="true">
+    <div id="cartSheetBackdrop" class="sheet-backdrop fixed inset-0 bg-black/70 backdrop-blur-xs"></div>
+    <div class="sheet-panel fixed bottom-0 left-0 right-0 max-w-lg mx-auto bg-cardDark border-t border-borderDark rounded-t-3xl max-h-[92vh] flex flex-col safe-pb shadow-2xl">
+      <div class="flex justify-center pt-3 pb-1 shrink-0">
+        <div class="w-10 h-1 rounded-full bg-borderDark"></div>
+      </div>
+      <!-- Header -->
+      <div class="px-5 pb-3 border-b border-borderDark flex items-center justify-between shrink-0">
+        <div>
+          <h2 class="text-lg font-extrabold flex items-center gap-2">
+            Comanda #<span id="drawerComandaId" class="text-meltsYellow">102</span>
+          </h2>
+          <p id="syncStatusLabel" class="text-[11px] text-textMuted">Sincronização ativa</p>
+        </div>
+        <button id="closeCartSheetBtn" type="button" class="p-1.5 rounded-full bg-bgDark text-textMuted hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Items List -->
+      <div id="cartItemsList" class="px-5 py-4 overflow-y-auto space-y-3 flex-1"></div>
+
+      <!-- Summary & Controls -->
+      <div class="px-5 pt-3 border-t border-borderDark bg-bgDark/60 space-y-3 shrink-0">
+        <!-- Service Fee Toggle -->
+        <label class="flex items-center justify-between cursor-pointer select-none">
+          <span class="text-sm font-medium text-gray-200">Incluir 10% taxa de serviço</span>
+          <div class="relative">
+            <input id="serviceFeeToggle" type="checkbox" class="sr-only peer" />
+            <div class="w-11 h-6 bg-borderDark rounded-full peer peer-checked:bg-meltsYellow transition"></div>
+            <div class="w-5 h-5 bg-white rounded-full absolute top-0.5 left-0.5 peer-checked:translate-x-5 transition shadow"></div>
+          </div>
+        </label>
+
+        <!-- Bill Split Control -->
+        <div class="flex items-center justify-between">
+          <span class="text-sm font-medium text-gray-200">Dividir conta por:</span>
+          <div class="flex items-center gap-3 bg-cardDark border border-borderDark rounded-xl px-2 py-1">
+            <button id="splitMinusBtn" type="button" class="w-7 h-7 rounded-lg bg-bgDark hover:bg-borderDark text-white font-bold flex items-center justify-center">−</button>
+            <span id="splitCount" class="text-sm font-extrabold w-14 text-center">1 pessoa</span>
+            <button id="splitPlusBtn" type="button" class="w-7 h-7 rounded-lg bg-bgDark hover:bg-borderDark text-white font-bold flex items-center justify-center">+</button>
+          </div>
+        </div>
+
+        <!-- Totals Display -->
+        <div class="bg-cardDark border border-borderDark rounded-2xl p-3 space-y-1 text-sm">
+          <div class="flex justify-between text-textMuted">
+            <span>Subtotal</span>
+            <span id="summarySubtotal">R$ 0,00</span>
+          </div>
+          <div id="summaryFeeRow" class="hidden flex justify-between text-textMuted">
+            <span>Taxa de serviço (10%)</span>
+            <span id="summaryFee">R$ 0,00</span>
+          </div>
+          <div class="flex justify-between text-base font-extrabold pt-1 border-t border-borderDark">
+            <span>Total</span>
+            <span id="summaryTotal" class="text-meltsYellow">R$ 0,00</span>
+          </div>
+          <div id="summarySplitRow" class="hidden flex justify-between text-xs font-semibold text-green-400 pt-0.5">
+            <span>Por pessoa</span>
+            <span id="summaryPerPerson">R$ 0,00</span>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <button
+            id="copySummaryBtn"
+            type="button"
+            class="bg-meltsYellow hover:bg-meltsYellowHover active:scale-[0.98] transition text-black font-extrabold py-3 rounded-xl text-xs flex items-center justify-center gap-1.5"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            <span>Copiar Resumo</span>
+          </button>
+          <button
+            id="clearCartBtn"
+            type="button"
+            class="bg-cardDark hover:bg-red-950/60 border border-red-500/40 text-red-400 font-bold py-3 rounded-xl text-xs transition"
+          >
+            Limpar Comanda
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================= SHARED COMANDA SETTINGS MODAL ======================= -->
+  <div id="comandaModal" class="fixed inset-0 z-50 sheet-hidden pointer-events-none" aria-hidden="true">
+    <div id="comandaModalBackdrop" class="sheet-backdrop fixed inset-0 bg-black/75 backdrop-blur-xs"></div>
+    <div class="sheet-panel fixed bottom-0 left-0 right-0 max-w-lg mx-auto bg-cardDark border-t border-borderDark rounded-t-3xl p-5 safe-pb shadow-2xl space-y-5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-extrabold text-white">Comanda Compartilhada</h2>
+        <button id="closeComandaModalBtn" type="button" class="p-1.5 rounded-full bg-bgDark text-textMuted hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Switch Comanda Number -->
+      <div class="space-y-2">
+        <label for="comandaInput" class="block text-xs font-semibold text-textMuted uppercase tracking-wider">Número / Código da Comanda</label>
+        <div class="flex gap-2">
+          <input
+            id="comandaInput"
+            type="text"
+            maxlength="20"
+            placeholder="Ex: 102"
+            class="flex-1 bg-bgDark border border-borderDark focus:border-meltsYellow focus:outline-none rounded-xl px-4 py-2.5 text-sm font-bold text-white"
+          />
+          <button
+            id="saveComandaIdBtn"
+            type="button"
+            class="bg-meltsYellow hover:bg-meltsYellowHover text-black font-extrabold px-5 py-2.5 rounded-xl text-sm shrink-0"
+          >
+            Entrar
+          </button>
+        </div>
+      </div>
+
+      <!-- User Nickname -->
+      <div class="space-y-2">
+        <label for="userNameInput" class="block text-xs font-semibold text-textMuted uppercase tracking-wider">Seu Nome / Apelido (Etiqueta nos itens)</label>
+        <input
+          id="userNameInput"
+          type="text"
+          maxlength="20"
+          placeholder="Ex: Eu, Esposa, João..."
+          class="w-full bg-bgDark border border-borderDark focus:border-meltsYellow focus:outline-none rounded-xl px-4 py-2.5 text-sm text-white"
+        />
+      </div>
+
+      <!-- Share Link Actions -->
+      <div class="space-y-2 pt-1">
+        <p class="text-xs text-textMuted">Compartilhe este link para outras pessoas anotarem na mesma comanda em tempo real:</p>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button
+            id="copyShareLinkBtn"
+            type="button"
+            class="bg-bgDark hover:bg-borderDark border border-borderDark text-white font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-1.5"
+          >
+            <svg class="w-4 h-4 text-meltsYellow" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+            </svg>
+            <span>Copiar Link</span>
+          </button>
+          <button
+            id="shareWhatsAppBtn"
+            type="button"
+            class="bg-green-600 hover:bg-green-500 text-white font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-1.5"
+          >
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564c.173.087.289.129.332.202.043.073.043.423-.101.827z"/>
+            </svg>
+            <span>WhatsApp</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================= CUSTOM CONFIRM MODAL (No alert/confirm) ======================= -->
+  <div id="confirmModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
+    <div class="bg-cardDark border border-borderDark rounded-2xl max-w-xs w-full p-5 space-y-4 shadow-2xl">
+      <h3 id="confirmTitle" class="text-base font-extrabold text-white">Confirmar</h3>
+      <p id="confirmMessage" class="text-xs text-textMuted leading-relaxed"></p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="confirmCancelBtn" type="button" class="bg-bgDark border border-borderDark text-white font-bold py-2.5 rounded-xl text-xs">Cancelar</button>
+        <button id="confirmOkBtn" type="button" class="bg-red-600 hover:bg-red-500 text-white font-bold py-2.5 rounded-xl text-xs">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================= TOAST CONTAINER ======================= -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-[70] hidden bg-meltsYellow text-black font-extrabold text-xs px-4 py-2.5 rounded-full shadow-2xl whitespace-nowrap"></div>
+
+  <!-- ======================= APPLICATION SCRIPT ======================= -->
+  <script type="module">
+    // --- Optional Firebase Imports (graceful fallback if environment variables are missing on GitHub Pages) ---
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ==================== COMPLETE MENU DATA ====================
+    const SAUCES = [
+      { id: 's_bbq', name: 'Barbecue', price: 4.5 },
+      { id: 's_volcano', name: 'Volcano', price: 4.5 },
+      { id: 's_ervas', name: 'Maionese de Ervas', price: 4.5 },
+      { id: 's_jerk', name: 'Jerk Sauce', price: 4.5 },
+      { id: 's_cheddar', name: 'Creme de Cheddar', price: 7.0 },
+      { id: 's_blue', name: 'Creme Blue Cheese', price: 7.0 },
+      { id: 's_bacon', name: 'Bacon', price: 7.0 },
+      { id: 's_kit', name: 'Kit Molho (BBQ, Volcano, Ervas e Jerk)', price: 15.0 }
+    ];
+
+    const BURGER_POINTS = ['Ao ponto para mal', 'Ao ponto', 'Ao ponto para bem', 'Bem passado'];
+    const CAIPIRINHA_FLAVORS = ['Limão', 'Maracujá', 'Morango', 'Frutas Vermelhas', 'Abacaxi'];
+    const GIN_TONICA_FLAVORS = ['Limão', 'Frutas Vermelhas', 'Laranja com Gengibre'];
+    const GIN_REDBULL_FLAVORS = ['Tropical', 'Pitaya', 'Melancia'];
+    const SODA_FLAVORS = ['Maçã verde', 'Pink lemonade', 'Pêssego', 'Blueberry'];
+
+    const TABUA_BASES = [
+      { id: 'tb_palito', name: 'Batata Palito (400g)', price: 18 },
+      { id: 'tb_rustica', name: 'Batata Rústica (400g)', price: 23 }
+    ];
+
+    const TABUA_PETISCOS = [
+      { id: 'tp_alcatra', name: 'Alcatra (300g)', price: 49 },
+      { id: 'tp_onion', name: 'Onion Rings (300g)', price: 17 },
+      { id: 'tp_chicken', name: 'Chicken Finger (300g)', price: 32 },
+      { id: 'tp_calabresa', name: 'Calabresa Acebolada (300g)', price: 19 },
+      { id: 'tp_coracao', name: 'Coraçãozinho de Frango (300g)', price: 29 },
+      { id: 'tp_pastel', name: 'Pastelzinho de Costela (6 und)', price: 34 },
+      { id: 'tp_tilapia', name: 'Tilápia (300g)', price: 39 },
+      { id: 'tp_camarao', name: 'Camarão (300g)', price: 69 },
+      { id: 'tp_dadinho', name: 'Dadinho de Tapioca (15 und)', price: 23 },
+      { id: 'tp_frango', name: 'Frango à Passarinho (300g)', price: 19 }
+    ];
+
+    const JUICE_EXTRAS = [
+      { id: 'je_leite', name: '+ Leite', price: 4 },
+      { id: 'je_cond', name: '+ Leite Condensado', price: 6 }
+    ];
+
+    const MENU_CATEGORIES = [
+      {
+        id: 'porcoes',
+        name: 'Porções',
+        items: [
+          { id: 'p_batata_palito', name: 'Batata Frita Palito', desc: 'Escolha tamanho Individual ou Dupla', price: 18, type: 'portion', variants: [{ label: 'Individual', price: 18 }, { label: 'Dupla', price: 28 }] },
+          { id: 'p_batata_rustica', name: 'Batata Frita Rústica', desc: 'Escolha tamanho Individual ou Dupla', price: 22, type: 'portion', variants: [{ label: 'Individual', price: 22 }, { label: 'Dupla', price: 36 }] },
+          { id: 'p_onion', name: 'Onion Rings', desc: 'Escolha tamanho Individual ou Dupla', price: 25, type: 'portion', variants: [{ label: 'Individual', price: 25 }, { label: 'Dupla', price: 38 }] },
+          { id: 'p_polenta', name: 'Polenta', desc: 'Escolha tamanho Individual ou Dupla', price: 23, type: 'portion', variants: [{ label: 'Individual', price: 23 }, { label: 'Dupla', price: 37 }] },
+          { id: 'p_frango_pass', name: 'Frango à Passarinho (400g)', desc: 'Crocante e temperado', price: 28, type: 'portion' },
+          { id: 'p_alcatra', name: 'Isca de Alcatra (400g)', desc: 'Suculentas iscas na chapa', price: 79, type: 'portion' },
+          { id: 'p_tilapia', name: 'Filé de Tilápia (400g)', desc: 'Tiras de tilápia empanada', price: 64, type: 'portion' },
+          { id: 'p_calabresa', name: 'Calabresa Acebolada (400g)', desc: 'Com cebola na chapa', price: 26, type: 'portion' },
+          { id: 'p_coracao', name: 'Coraçãozinho de Frango (400g)', desc: 'Bem temperado', price: 35, type: 'portion' },
+          { id: 'p_mini_burger', name: 'Porção de Mini Hambúrguer (4 un)', desc: 'Ideal para compartilhar', price: 48, type: 'portion' },
+          { id: 'p_dadinhos', name: 'Dadinhos de Tapioca (400g)', desc: 'Queijo coalho, leite, tapioca, acompanha maionese picante', price: 36, type: 'portion' },
+          { id: 'p_bolinho_costela', name: 'Bolinho de Costela (6 un)', desc: 'Recheado com costela bovina', price: 48, type: 'portion' },
+          { id: 'p_chicken_finger', name: 'Chicken Finger (400g)', desc: 'Tirinhas de peito de frango marinado e empanado', price: 38, type: 'portion' },
+          { id: 'p_pastel_costela', name: 'Pastelzinho de Costela (6 un)', desc: 'Recheado com costela bovina', price: 36, type: 'portion' },
+          { id: 'p_batata_supreme', name: 'Batata Supreme', desc: 'Batata palito com molho 4 queijos e costela desfiada', price: 42, type: 'portion' },
+          // Molhos avulsos
+          { id: 'm_bbq', name: 'Molho Barbecue', desc: 'Adicional artesanal', price: 4.5, type: 'simple' },
+          { id: 'm_volcano', name: 'Molho Volcano', desc: 'Adicional artesanal', price: 4.5, type: 'simple' },
+          { id: 'm_ervas', name: 'Maionese de Ervas', desc: 'Adicional artesanal', price: 4.5, type: 'simple' },
+          { id: 'm_jerk', name: 'Jerk Sauce', desc: 'Adicional artesanal', price: 4.5, type: 'simple' },
+          { id: 'm_cheddar', name: 'Creme de Cheddar', desc: 'Adicional artesanal', price: 7, type: 'simple' },
+          { id: 'm_blue', name: 'Creme Blue Cheese', desc: 'Adicional artesanal', price: 7, type: 'simple' },
+          { id: 'm_bacon', name: 'Bacon (Adicional)', desc: 'Porção extra de bacon', price: 7, type: 'simple' },
+          { id: 'm_kit', name: 'Kit Molho', desc: 'BBQ, Volcano, Maionese de Ervas e Jerk', price: 15, type: 'simple' }
+        ]
+      },
+      {
+        id: 'tabua',
+        name: 'Tábua Mix',
+        items: [
+          { id: 'tm_custom', name: 'Monte sua Tábua Mix', desc: 'Escolha 1 batata (400g) + 2 petiscos (300g)', price: 18, pricePrefix: 'A partir de ', type: 'tabua_wizard' },
+          { id: 'tm_01', name: 'Tábua 01: Palito / Alcatra / Calabresa', desc: 'Combinação pronta sugerida', price: 86, type: 'simple' },
+          { id: 'tm_02', name: 'Tábua 02: Palito / Alcatra / Coraçãozinho', desc: 'Combinação pronta sugerida', price: 96, type: 'simple' },
+          { id: 'tm_03', name: 'Tábua 03: Palito / Tilápia / Camarão', desc: 'Combinação pronta sugerida', price: 126, type: 'simple' }
+        ]
+      },
+      {
+        id: 'burgers',
+        name: 'Burgers',
+        items: [
+          { id: 'b_queen', name: 'Queen Cheddar', desc: '150g, pão australiano, creme cheddar, relish de cebola e bacon artesanal', price: 32, comboPrice: 47, type: 'burger' },
+          { id: 'b_monterrey', name: 'Monterrey', desc: '150g, pão brioche, guacamole, molho volcano e bacon artesanal', price: 32, comboPrice: 47, type: 'burger' },
+          { id: 'b_tyndall', name: 'Tyndall St.', desc: '150g, pão brioche, queijo, bacon artesanal e molho de ervas', price: 31, comboPrice: 46, type: 'burger' },
+          { id: 'b_kansas', name: 'Kansas', desc: '150g, brioche, queijo, molho de ervas', price: 26, comboPrice: 41, type: 'burger' },
+          { id: 'b_pitmaster', name: 'Pitmaster', desc: '2x 150g, pão brioche, queijo, bacon artesanal, pulled pork e molho jerk', price: 49, comboPrice: 64, type: 'burger' },
+          { id: 'b_tennessee', name: 'Tennessee', desc: '150g, pão brioche, alface, picles, tomate, molho bbq', price: 29, comboPrice: 44, type: 'burger' },
+          { id: 'b_chicken', name: 'Chicken', desc: 'Pão brioche, tira de frango empanado, queijo, relish de cebola, alface, tomate e molho de ervas', price: 35, comboPrice: 50, type: 'burger', noPoint: true },
+          { id: 'b_kid', name: 'The Kid com Batata Smile', desc: 'Briochinho, hambúrguer artesanal kids e queijo', price: 29, type: 'burger_simple' }
+        ]
+      },
+      {
+        id: 'drinks',
+        name: 'Drinks',
+        items: [
+          { id: 'd_margarita_ud', name: 'Margarita Upside Down', desc: 'Tequila, suco de limão, licor Cointreau e coronita', price: 39, type: 'simple' },
+          { id: 'd_moscow', name: 'Moscow Mule', desc: 'Vodka, limão e espuma de gengibre', price: 28, type: 'simple' },
+          { id: 'd_strawberry_love', name: 'Strawberry Love', desc: 'Suco de limão, rum, malibu, morango e espuma de gengibre', price: 28, type: 'simple' },
+          { id: 'd_sex_beach', name: 'Sex On The Beach', desc: 'Licor de pêssego, suco de laranja, vodka e grenadine', price: 28, type: 'simple' },
+          { id: 'd_bluemoon', name: 'Bluemoon', desc: 'Soda limonada, suco de limão, licor curaçau blue e vodka', price: 28, type: 'simple' },
+          { id: 'd_paradise', name: 'Paradise', desc: 'Rum, licor de curaçau blue, suco de laranja e grenadine', price: 32, type: 'simple' },
+          { id: 'd_jenny', name: 'Jenny & Kenny', desc: 'Vodka, coco, malibu e chantilly', price: 28, type: 'simple' },
+          { id: 'd_straw_frozen', name: 'Strawberry Frozen', desc: 'Tequila, limão, xarope e morango', price: 32, type: 'simple' },
+          { id: 'd_kentucky_coke', name: 'Kentucky Coke', desc: 'Whisky, coca-cola e limão', price: 30, type: 'variants_only', variants: [{ label: 'Jim Beam', price: 30 }, { label: "Jack Daniel's", price: 35 }] },
+          { id: 'd_kentucky_mule', name: 'Kentucky Mule', desc: 'Whisky, limão e espuma de gengibre', price: 35, type: 'variants_only', variants: [{ label: 'Jim Beam', price: 35 }, { label: "Jack Daniel's", price: 40 }] },
+          { id: 'd_bourbon_lem', name: 'Bourbon Lemonade', desc: 'Whisky, coca-cola, limão e espuma de gengibre', price: 30, type: 'variants_only', variants: [{ label: 'Jim Beam', price: 30 }, { label: "Jack Daniel's", price: 35 }] },
+          { id: 'd_negroni', name: 'Negroni', desc: 'Campari, vermute, gin', price: 28, type: 'simple' },
+          { id: 'd_manhattan', name: 'Manhattan', desc: 'Vermute, Bourbon, Campari e Cointreau', price: 39, type: 'simple' },
+          { id: 'd_mojito', name: 'Mojito', desc: 'Rum, limão, água com gás e hortelã', price: 19, type: 'simple' },
+          { id: 'd_margarita', name: 'Margarita', desc: 'Tequila, suco de limão, licor Cointreau', price: 38, type: 'simple' },
+          { id: 'd_pornstar', name: 'Porn Star', desc: 'Maracujá, malibu e vodka de baunilha', price: 32, type: 'simple' },
+          { id: 'd_redfire', name: 'Red Fire', desc: "Jack Daniel's Fire e red bull de melancia", price: 42, type: 'simple' },
+          { id: 'd_jagerbomb', name: 'Jägerbomb', desc: 'Jägermeister e red bull', price: 35, type: 'simple' }
+        ]
+      },
+      {
+        id: 'caip_gin',
+        name: 'Caipirinhas & Gin',
+        items: [
+          {
+            id: 'cg_caip', name: 'Caipirinha', desc: 'Escolha o destilado e o sabor', price: 18, type: 'spirit_flavor',
+            variants: [
+              { label: 'Cachaça', price: 18 },
+              { label: 'Vodka Smirnoff', price: 24 },
+              { label: 'Vodka Absolut', price: 28 },
+              { label: 'Saquê', price: 25 }
+            ],
+            flavors: CAIPIRINHA_FLAVORS
+          },
+          {
+            id: 'cg_gin_tonica', name: 'Gin Tônica', desc: 'Nacional ou Importado + sabor', price: 35, type: 'spirit_flavor',
+            variants: [{ label: 'Nacional', price: 35 }, { label: 'Importado', price: 42 }],
+            flavors: GIN_TONICA_FLAVORS
+          },
+          {
+            id: 'cg_gin_rb', name: 'Gin Tônica RedBull', desc: 'Nacional ou Importado + sabor', price: 35, type: 'spirit_flavor',
+            variants: [{ label: 'Nacional', price: 35 }, { label: 'Importado', price: 42 }],
+            flavors: GIN_REDBULL_FLAVORS
+          },
+          {
+            id: 'cg_london_mule', name: 'London Mule', desc: 'Gin, limão e espuma de gengibre', price: 40, type: 'variants_only',
+            variants: [{ label: 'Nacional', price: 40 }, { label: 'Importado', price: 47 }]
+          }
+        ]
+      },
+      {
+        id: 'shots_doses',
+        name: 'Shots & Doses',
+        items: [
+          { id: 'sh_alien', name: 'Shot Alien', desc: 'Shot exclusivo', price: 16, type: 'simple' },
+          { id: 'sh_capitao', name: 'Shot Capitão América', desc: 'Shot exclusivo', price: 16, type: 'simple' },
+          { id: 'sh_brain', name: 'Shot Brain', desc: 'Shot exclusivo', price: 16, type: 'simple' },
+          { id: 'sh_poseidon', name: 'Shot Poseidon', desc: 'Shot exclusivo', price: 16, type: 'simple' },
+          { id: 'sh_iron', name: 'Shot Iron Man', desc: 'Shot exclusivo', price: 16, type: 'simple' },
+          { id: 'ds_absolut', name: 'Dose Absolut', price: 22, type: 'simple' },
+          { id: 'ds_amaretto', name: "Dose Amaretto Dell'Orso", price: 22, type: 'simple' },
+          { id: 'ds_amarula', name: 'Dose Amarula', price: 24, type: 'simple' },
+          { id: 'ds_bacardi', name: 'Dose Bacardi', price: 13, type: 'simple' },
+          { id: 'ds_baileys', name: 'Dose Baileys', price: 20, type: 'simple' },
+          { id: 'ds_ballantines', name: "Dose Ballantine's", price: 22, type: 'simple' },
+          { id: 'ds_campari', name: 'Dose Campari', price: 13, type: 'simple' },
+          { id: 'ds_chivas', name: 'Dose Chivas Regal', price: 35, type: 'simple' },
+          { id: 'ds_beefeater', name: 'Dose Gin Beefeater', price: 23, type: 'simple' },
+          { id: 'ds_tanqueray', name: 'Dose Gin Tanqueray', price: 23, type: 'simple' },
+          { id: 'ds_gordons', name: "Dose Gin Gordon's", price: 22, type: 'simple' },
+          { id: 'ds_jack', name: "Dose Jack Daniel's", price: 32, type: 'simple' },
+          { id: 'ds_jack_fire', name: "Dose Jack Daniel's Fire", price: 32, type: 'simple' },
+          { id: 'ds_jack_honey', name: "Dose Jack Daniel's Honey", price: 32, type: 'simple' },
+          { id: 'ds_jager', name: 'Dose Jägermeister', price: 25, type: 'simple' },
+          { id: 'ds_jameson', name: 'Dose Jameson', price: 24, type: 'simple' },
+          { id: 'ds_jameson_ipa', name: 'Dose Jameson IPA', price: 24, type: 'simple' },
+          { id: 'ds_jim', name: 'Dose Jim Beam', price: 24, type: 'simple' },
+          { id: 'ds_licor43', name: 'Dose Licor 43', price: 27, type: 'simple' },
+          { id: 'ds_malibu', name: 'Dose Malibu', price: 16, type: 'simple' },
+          { id: 'ds_makers', name: "Dose Maker's Mark", price: 35, type: 'simple' },
+          { id: 'ds_martini', name: 'Dose Martini', price: 13, type: 'simple' },
+          { id: 'ds_redlabel', name: 'Dose Red Label', price: 21, type: 'simple' },
+          { id: 'ds_seleta', name: 'Dose Seleta', price: 12, type: 'simple' },
+          { id: 'ds_smirnoff', name: 'Dose Smirnoff Vodka', price: 12, type: 'simple' },
+          { id: 'ds_sombrero', name: 'Dose Tequila Sombrero Negro', price: 20, type: 'simple' },
+          { id: 'ds_cuervo', name: 'Dose Tequila José Cuervo', price: 25, type: 'simple' },
+          { id: 'ds_famous', name: 'Dose The Famous Grouse', price: 25, type: 'simple' }
+        ]
+      },
+      {
+        id: 'chopp_cervejas',
+        name: 'Chopp & Cervejas',
+        items: [
+          { id: 'c_pilsen', name: 'Chopp Pilsen 400ml', price: 14, type: 'simple' },
+          { id: 'c_ipa', name: 'Chopp IPA 400ml', desc: 'Confirmar valor com o garçom (editável ao adicionar)', price: 0, type: 'editable_price' },
+          { id: 'c_vinho', name: 'Chopp Vinho 400ml', price: 15, type: 'simple' },
+          { id: 'ln_heineken', name: 'Heineken Long Neck', price: 12, type: 'simple' },
+          { id: 'ln_heineken_zero', name: 'Heineken Zero Long Neck', price: 13, type: 'simple' },
+          { id: 'ln_bud', name: 'Budweiser Long Neck', price: 11, type: 'simple' },
+          { id: 'ln_stella', name: 'Stella Artois Long Neck', price: 12, type: 'simple' },
+          { id: 'ln_sol', name: 'Sol Long Neck', price: 12, type: 'simple' },
+          { id: 'ln_corona', name: 'Corona Long Neck', price: 13, type: 'simple' },
+          { id: 'g_heineken', name: 'Heineken 600ml', price: 18, type: 'simple' },
+          { id: 'g_original', name: 'Original 600ml', price: 16, type: 'simple' },
+          { id: 'g_eisenbahn', name: 'Eisenbahn 600ml', price: 15, type: 'simple' },
+          { id: 'g_bud', name: 'Budweiser 600ml', price: 15, type: 'simple' },
+          { id: 'bd_original', name: 'Balde Original 600ml (4 un)', price: 60, type: 'simple' },
+          { id: 'bd_heineken', name: 'Balde Heineken 600ml (4 un)', price: 68, type: 'simple' },
+          { id: 'bd_bud', name: 'Balde Budweiser 600ml (4 un)', price: 56, type: 'simple' },
+          { id: 'bd_eisenbahn', name: 'Balde Eisenbahn 600ml (4 un)', price: 56, type: 'simple' }
+        ]
+      },
+      {
+        id: 'sem_alcool',
+        name: 'Sem Álcool & Sucos',
+        items: [
+          { id: 'na_sunrise', name: 'Sunrise (Sem Álcool)', desc: 'Xarope de romã e suco de laranja', price: 22, type: 'simple' },
+          { id: 'na_eclipse', name: 'Eclipse (Sem Álcool)', desc: 'Soda limonada, xarope de blueberry e pink lemonade', price: 22, type: 'simple' },
+          { id: 'na_noparadise', name: 'No Paradise (Sem Álcool)', desc: 'Grenadine, suco de laranja e xarope de blueberry', price: 22, type: 'simple' },
+          { id: 'fr_vermelhas', name: 'Frapê Iogurte Frutas Vermelhas', price: 20, type: 'simple' },
+          { id: 'fr_verdes', name: 'Frapê Iogurte Frutas Verdes', price: 20, type: 'simple' },
+          { id: 'fr_amarelas', name: 'Frapê Iogurte Frutas Amarelas', price: 20, type: 'simple' },
+          { id: 'na_soda_it', name: 'Soda Italiana', desc: 'Escolha o sabor', price: 14, type: 'flavor_only', flavors: SODA_FLAVORS },
+          { id: 'ref_coca', name: 'Coca-Cola', price: 8, type: 'simple' },
+          { id: 'ref_coca_zero', name: 'Coca-Cola Zero', price: 8, type: 'simple' },
+          { id: 'ref_guarana', name: 'Guaraná', price: 8, type: 'simple' },
+          { id: 'ref_guarana_zero', name: 'Guaraná Zero', price: 8, type: 'simple' },
+          { id: 'ref_soda', name: 'Soda', price: 8, type: 'simple' },
+          { id: 'ref_fanta_uva', name: 'Fanta Uva', price: 8, type: 'simple' },
+          { id: 'ref_fanta_laranja', name: 'Fanta Laranja', price: 8, type: 'simple' },
+          { id: 'ref_tonica', name: 'Tônica', price: 8, type: 'simple' },
+          { id: 'ref_h2o_limao', name: 'H2O Limão', price: 10, type: 'simple' },
+          { id: 'ref_h2o_limoneto', name: 'H2O Limoneto', price: 10, type: 'simple' },
+          { id: 'ref_schweppes', name: 'Schweppes', price: 9, type: 'simple' },
+          { id: 'ref_agua', name: 'Água com ou sem gás', price: 5, type: 'flavor_only', flavors: ['Sem gás', 'Com gás'] },
+          { id: 'sc_abacaxi', name: 'Suco Abacaxi', price: 9, type: 'juice' },
+          { id: 'sc_abacaxi_hortela', name: 'Suco Abacaxi com Hortelã', price: 9, type: 'juice' },
+          { id: 'sc_laranja', name: 'Suco Laranja', price: 10, type: 'juice' },
+          { id: 'sc_manga', name: 'Suco Manga', price: 9, type: 'juice' },
+          { id: 'sc_limao', name: 'Suco Limão', price: 9, type: 'juice' },
+          { id: 'sc_morango', name: 'Suco Morango', price: 9, type: 'juice' },
+          { id: 'sc_maracuja', name: 'Suco Maracujá', price: 10, type: 'juice' },
+          { id: 'sc_limonada_suica', name: 'Limonada Suíça', price: 15, type: 'juice' },
+          { id: 'sc_maracuja_suico', name: 'Maracujá Suíço', price: 15, type: 'juice' }
+        ]
+      },
+      {
+        id: 'sobremesas',
+        name: 'Sobremesas',
+        items: [
+          { id: 'sob_gateau', name: 'Grand Gateau', desc: 'Brownie com picolé de chocolate, calda de avelã e morango', price: 26, type: 'simple' },
+          { id: 'sob_sorvete', name: 'Taça de Sorvete', desc: '3 bolas de sorvete com cobertura', price: 22, type: 'simple' },
+          { id: 'sob_churros', name: 'Porção de Mini Churros', desc: '10 unidades, acompanha creme de avelã', price: 20, type: 'simple' },
+          { id: 'ms_morango', name: 'Milkshake Morango', price: 22, type: 'simple' },
+          { id: 'ms_ovomaltine', name: 'Milkshake Ovomaltine', price: 24, type: 'simple' },
+          { id: 'ms_baunilha', name: 'Milkshake Baunilha', price: 22, type: 'simple' },
+          { id: 'ms_chocolate', name: 'Milkshake Chocolate', price: 22, type: 'simple' },
+          { id: 'ms_chocomenta', name: 'Milkshake Chocomenta', price: 24, type: 'simple' }
+        ]
+      },
+      {
+        id: 'vinhos',
+        name: 'Vinhos',
+        items: [
+          { id: 'v_tarapaca_cab', name: 'Tarapaca Cabernet Sauvignon 750ml', desc: 'Vinho Tinto Chileno Cosecha', price: 79, type: 'simple' },
+          { id: 'v_tarapaca_car', name: 'Tarapaca Carmenere 750ml', desc: 'Vinho Tinto Chileno Cosecha', price: 79, type: 'simple' },
+          { id: 'v_julia', name: 'Julia Florista Blend 750ml', desc: 'Vinho Tinto', price: 105, type: 'simple' },
+          { id: 'v_conejo', name: 'Conejo Verde Malbec 750ml', desc: 'Vinho Tinto', price: 109, type: 'simple' },
+          { id: 'v_casal', name: 'Casal Mendes Rosé 750ml', desc: 'Vinho Rosé', price: 89, type: 'simple' },
+          { id: 'v_terranova_mosc', name: 'Espumante Terra Nova Moscatel 750ml', price: 89, type: 'simple' },
+          { id: 'v_terranova_brut', name: 'Espumante Terra Nova Brut 750ml', price: 89, type: 'simple' },
+          { id: 'v_laroche', name: 'Espumante Francês La Roche Brut Rosé 750ml', price: 89, type: 'simple' },
+          { id: 'v_taca', name: 'Vinho Tinto Taça', price: 18, type: 'simple' }
+        ]
+      }
+    ];
+
+    // ==================== STATE ====================
+    let comandaId = getInitialComandaId();
+    let userName = localStorage.getItem('melts_user_name') || 'Eu';
+    let cartItems = loadLocalCart(comandaId);
+    let includeServiceFee = false;
+    let splitPeople = 1;
+    let activeCategory = 'all';
+    let searchQuery = '';
+
+    // Firebase state
+    let db = null;
+    let authUser = null;
+    let unsubscribeSnapshot = null;
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'melts-gastro-bar';
+
+    // ==================== HELPERS ====================
+    const fmt = (val) => `R$ ${Number(val || 0).toFixed(2).replace('.', ',')}`;
+
+    function getInitialComandaId() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const q = urlParams.get('comanda');
+      if (q) return sanitizeComandaId(q);
+      const hashMatch = window.location.hash.match(/comanda=([^&]+)/i);
+      if (hashMatch) return sanitizeComandaId(hashMatch[1]);
+      return localStorage.getItem('melts_last_comanda') || '102';
+    }
+
+    function sanitizeComandaId(raw) {
+      return String(raw || '102').trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 20) || '102';
+    }
+
+    function getLocalKey(id) {
+      return `melts_cart_${id}`;
+    }
+
+    function loadLocalCart(id) {
+      try {
+        const data = localStorage.getItem(getLocalKey(id));
+        return data ? JSON.parse(data) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveLocalCart(id, items) {
+      try {
+        localStorage.setItem(getLocalKey(id), JSON.stringify(items));
+      } catch {}
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden', 'toast-anim');
+      void el.offsetWidth;
+      el.classList.add('toast-anim');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function copyText(text, successMsg = 'Copiado!') {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch {
+        showToast('Não foi possível copiar');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function updateUrlComanda(id) {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set('comanda', id);
+        window.history.replaceState({}, '', url.toString());
+      } catch {}
+    }
+
+    // ==================== CUSTOM CONFIRM MODAL ====================
+    function askConfirm(title, message) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById('confirmModal');
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        const cleanup = (result) => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          resolve(result);
+        };
+        document.getElementById('confirmCancelBtn').onclick = () => cleanup(false);
+        document.getElementById('confirmOkBtn').onclick = () => cleanup(true);
+      });
+    }
+
+    // ==================== FIREBASE REAL-TIME SYNC ====================
+    async function initFirebase() {
+      const dot = document.getElementById('syncDot');
+      const statusLabel = document.getElementById('syncStatusLabel');
+      try {
+        if (typeof __firebase_config === 'undefined') {
+          dot.className = 'w-2 h-2 rounded-full bg-yellow-400';
+          statusLabel.textContent = 'Modo offline (salvo neste aparelho)';
+          return;
+        }
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+        authUser = auth.currentUser;
+        subscribeToComanda(comandaId);
+      } catch (err) {
+        console.warn('Firebase fallback local:', err);
+        dot.className = 'w-2 h-2 rounded-full bg-yellow-400';
+        statusLabel.textContent = 'Modo local (sem nuvem configurada)';
+      }
+    }
+
+    function subscribeToComanda(id) {
+      if (unsubscribeSnapshot) {
+        unsubscribeSnapshot();
+        unsubscribeSnapshot = null;
+      }
+      if (!db || !authUser) return;
+
+      const dot = document.getElementById('syncDot');
+      const statusLabel = document.getElementById('syncStatusLabel');
+      const ref = doc(db, 'artifacts', appId, 'public', 'data', 'comandas', id);
+
+      dot.className = 'w-2 h-2 rounded-full bg-green-500 animate-pulse';
+      statusLabel.textContent = 'Sincronizado em tempo real';
+
+      unsubscribeSnapshot = onSnapshot(
+        ref,
+        (snap) => {
+          if (snap.exists()) {
+            const data = snap.data();
+            cartItems = Array.isArray(data.items) ? data.items : [];
+            saveLocalCart(id, cartItems);
+            renderCartUI();
+          } else {
+            cartItems = loadLocalCart(id);
+            renderCartUI();
+          }
+        },
+        (err) => {
+          console.error('Erro onSnapshot:', err);
+          dot.className = 'w-2 h-2 rounded-full bg-yellow-400';
+          statusLabel.textContent = 'Usando dados locais';
+        }
+      );
+    }
+
+    async function persistCart() {
+      saveLocalCart(comandaId, cartItems);
+      renderCartUI();
+
+      if (!db || !authUser) return;
+      try {
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'comandas', comandaId);
+        await setDoc(ref, { items: cartItems, updatedAt: Date.now() }, { merge: true });
+      } catch (err) {
+        console.error('Erro ao salvar comanda:', err);
+      }
+    }
+
+    function switchComanda(newIdRaw) {
+      const clean = sanitizeComandaId(newIdRaw);
+      comandaId = clean;
+      localStorage.setItem('melts_last_comanda', comandaId);
+      updateUrlComanda(comandaId);
+
+      document.getElementById('headerComandaId').textContent = comandaId;
+      document.getElementById('drawerComandaId').textContent = comandaId;
+      document.getElementById('comandaInput').value = comandaId;
+
+      cartItems = loadLocalCart(comandaId);
+      renderCartUI();
+      subscribeToComanda(comandaId);
+      showToast(`Comanda #${comandaId} ativa!`);
+    }
+
+    // ==================== RENDER CATEGORY NAV & MENU ====================
+    function renderCategoryNav() {
+      const nav = document.getElementById('categoryNav');
+      const allBtn = `<button type="button" data-cat="all" class="cat-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition ${activeCategory === 'all' ? 'bg-meltsYellow text-black' : 'bg-cardDark text-textMuted border border-borderDark hover:text-white'}">Todos</button>`;
+      const catBtns = MENU_CATEGORIES.map(c =>
+        `<button type="button" data-cat="${c.id}" class="cat-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition ${activeCategory === c.id ? 'bg-meltsYellow text-black' : 'bg-cardDark text-textMuted border border-borderDark hover:text-white'}">${c.name}</button>`
+      ).join('');
+      nav.innerHTML = allBtn + catBtns;
+
+      nav.querySelectorAll('.cat-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeCategory = btn.dataset.cat;
+          renderCategoryNav();
+          renderMenu();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+    }
+
+    function renderMenu() {
+      const container = document.getElementById('menuContainer');
+      const q = searchQuery.trim().toLowerCase();
+      let html = '';
+
+      MENU_CATEGORIES.forEach(cat => {
+        if (activeCategory !== 'all' && activeCategory !== cat.id) return;
+
+        const filtered = cat.items.filter(item => {
+          if (!q) return true;
+          return (
+            item.name.toLowerCase().includes(q) ||
+            (item.desc && item.desc.toLowerCase().includes(q)) ||
+            cat.name.toLowerCase().includes(q)
+          );
+        });
+
+        if (filtered.length === 0) return;
+
+        html += `
+          <section class="space-y-2.5">
+            <h2 class="text-sm font-extrabold uppercase tracking-wider text-meltsYellow flex items-center gap-2">
+              <span class="w-1.5 h-4 bg-meltsYellow rounded-full"></span>
+              ${cat.name}
+            </h2>
+            <div class="space-y-2">
+              ${filtered.map(item => `
+                <div class="bg-cardDark border border-borderDark rounded-2xl p-3.5 flex items-center justify-between gap-3 active:scale-[0.99] transition">
+                  <div class="min-w-0 flex-1">
+                    <h3 class="text-sm font-bold text-white leading-snug">${item.name}</h3>
+                    ${item.desc ? `<p class="text-[11px] text-textMuted mt-0.5 leading-snug">${item.desc}</p>` : ''}
+                    <p class="text-xs font-extrabold text-meltsYellow mt-1.5">
+                      ${item.type === 'editable_price' ? 'Confirmar valor' : `${item.pricePrefix || ''}${fmt(item.price)}`}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    data-cat-id="${cat.id}"
+                    data-item-id="${item.id}"
+                    class="add-item-btn w-11 h-11 rounded-xl bg-meltsYellow/15 hover:bg-meltsYellow text-meltsYellow hover:text-black border border-meltsYellow/40 flex items-center justify-center shrink-0 transition font-extrabold text-xl"
+                    aria-label="Adicionar ${item.name}"
+                  >+</button>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+        `;
+      });
+
+      if (!html) {
+        html = `<div class="text-center py-12 text-textMuted text-sm">Nenhum item encontrado para "<strong class="text-white">${searchQuery}</strong>".</div>`;
+      }
+
+      container.innerHTML = html;
+
+      container.querySelectorAll('.add-item-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const cat = MENU_CATEGORIES.find(c => c.id === btn.dataset.catId);
+          const item = cat?.items.find(i => i.id === btn.dataset.itemId);
+          if (!item) return;
+
+          if (item.type === 'simple') {
+            addToCart({
+              name: item.name,
+              details: '',
+              unitPrice: item.price,
+              qty: 1,
+              obs: '',
+              addedBy: userName
+            });
+          } else {
+            openItemSheet(item);
+          }
+        });
+      });
+    }
+
+    // ==================== ITEM OPTIONS BOTTOM SHEET ====================
+    let sheetState = null;
+
+    function openItemSheet(item) {
+      const sheet = document.getElementById('itemSheet');
+      const title = document.getElementById('sheetTitle');
+      const desc = document.getElementById('sheetDesc');
+      const body = document.getElementById('sheetBody');
+
+      title.textContent = item.name;
+      desc.textContent = item.desc || '';
+
+      sheetState = {
+        item,
+        selectedVariant: item.variants ? 0 : null,
+        selectedFlavor: item.flavors ? item.flavors[0] : null,
+        selectedSauces: [],
+        selectedExtras: [],
+        isCombo: false,
+        selectedPoint: 'Ao ponto',
+        tabuaBase: TABUA_BASES[0].id,
+        tabuaPetiscos: [],
+        customPrice: item.price || 15,
+        obs: ''
+      };
+
+      renderSheetBody();
+      sheet.classList.remove('sheet-hidden', 'pointer-events-none');
+      sheet.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeItemSheet() {
+      const sheet = document.getElementById('itemSheet');
+      sheet.classList.add('sheet-hidden', 'pointer-events-none');
+      sheet.setAttribute('aria-hidden', 'true');
+      sheetState = null;
+    }
+
+    function calcSheetTotal() {
+      if (!sheetState) return 0;
+      const { item } = sheetState;
+      let total = 0;
+
+      if (item.type === 'portion') {
+        total = item.variants ? item.variants[sheetState.selectedVariant].price : item.price;
+        sheetState.selectedSauces.forEach(sid => {
+          const s = SAUCES.find(x => x.id === sid);
+          if (s) total += s.price;
+        });
+      } else if (item.type === 'tabua_wizard') {
+        const base = TABUA_BASES.find(b => b.id === sheetState.tabuaBase);
+        total += base ? base.price : 0;
+        sheetState.tabuaPetiscos.forEach(pid => {
+          const p = TABUA_PETISCOS.find(x => x.id === pid);
+          if (p) total += p.price;
+        });
+      } else if (item.type === 'burger') {
+        total = sheetState.isCombo ? item.comboPrice : item.price;
+      } else if (item.type === 'burger_simple') {
+        total = item.price;
+      } else if (item.type === 'variants_only' || item.type === 'spirit_flavor') {
+        total = item.variants[sheetState.selectedVariant].price;
+      } else if (item.type === 'flavor_only') {
+        total = item.price;
+      } else if (item.type === 'juice') {
+        total = item.price;
+        sheetState.selectedExtras.forEach(eid => {
+          const e = JUICE_EXTRAS.find(x => x.id === eid);
+          if (e) total += e.price;
+        });
+      } else if (item.type === 'editable_price') {
+        total = Math.max(0, Number(sheetState.customPrice) || 0);
+      }
+
+      return total;
+    }
+
+    function updateSheetButton() {
+      const btn = document.getElementById('sheetAddBtn');
+      const preview = document.getElementById('sheetPricePreview');
+      preview.textContent = fmt(calcSheetTotal());
+
+      if (sheetState?.item.type === 'tabua_wizard') {
+        const ok = sheetState.tabuaPetiscos.length === 2;
+        btn.disabled = !ok;
+        btn.classList.toggle('opacity-50', !ok);
+      } else {
+        btn.disabled = false;
+        btn.classList.remove('opacity-50');
+      }
+    }
+
+    function renderSheetBody() {
+      const body = document.getElementById('sheetBody');
+      const { item } = sheetState;
+      let html = '';
+
+      // 1. Portion size + Sauces
+      if (item.type === 'portion') {
+        if (item.variants) {
+          html += `
+            <div class="space-y-2">
+              <p class="text-xs font-bold uppercase tracking-wider text-meltsYellow">Tamanho</p>
+              <div class="grid grid-cols-2 gap-2">
+                ${item.variants.map((v, i) => `
+                  <button type="button" data-var="${i}" class="opt-var p-3 rounded-xl border text-left transition ${sheetState.selectedVariant === i ? 'border-meltsYellow bg-meltsYellow/15 text-white' : 'border-borderDark bg-bgDark text-textMuted'}">
+                    <div class="text-sm font-bold">${v.label}</div>
+                    <div class="text-xs font-extrabold text-meltsYellow">${fmt(v.price)}</div>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }
+        html += `
+          <div class="space-y-2">
+            <p class="text-xs font-bold uppercase tracking-wider text-meltsYellow">Molhos Artesanais (Opcional)</p>
+            <div class="space-y-1.5">
+              ${SAUCES.map(s => {
+                const checked = sheetState.selectedSauces.includes(s.id);
+                return `
+                  <label class="flex items-center justify-between p-2.5 rounded-xl border ${checked ? 'border-meltsYellow bg-meltsYellow/10' : 'border-borderDark bg-bgDark'} cursor-pointer">
+                    <span class="flex items-center gap-2.5">
+                      <input type="checkbox" data-sauce="${s.id}" ${checked ? 'checked' : ''} class="accent-yellow-400 w-4 h-4" />
+                      <span class="text-xs font-semibold">${s.name}</span>
+                    </span>
+                    <span class="text-xs font-bold text-meltsYellow">+${fmt(s.price)}</span>
+                  </label>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      // 2. Tábua Mix Wizard
+      if (item.type === 'tabua_wizard') {
+        html += `
+          <div class="space-y-2">
+            <p class="text-xs font-bold uppercase tracking-wider text-meltsYellow">Passo 1: Escolha a batata (400g)</p>
+            <div class="grid grid-cols-2 gap-2">
+              ${TABUA_BASES.map(b => `
+                <button type="button" data-tbase="${b.id}" class="opt-tbase p-3 rounded-xl border text-left transition ${sheetState.tabuaBase === b.id ? 'border-meltsYellow bg-meltsYellow/15 text-white' : 'border-borderDark bg-bgDark text-textMuted'}">
+                  <div class="text-xs font-bold">${b.name}</div>
+                  <div class="text-xs font-extrabold text-meltsYellow mt-0.5">${fmt(b.price)}</div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <p class="text-xs font-bold uppercase tracking-wider text-meltsYellow">Passo 2: Escolha 2 petiscos</p>
+              <span class="text-xs font-bold ${sheetState.tabuaPetiscos.length === 2 ? 'text-green-400' : 'text-textMuted'}">${sheetState.tabuaPetiscos.length}/2</span>
+            </div>
+            <div class="space-y-1.5">
+              ${TABUA_PETISCOS.map(p => {
+                const checked = sheetState.tabuaPetiscos.includes(p.id);
+                return `
+                  <label class="flex items-center justify-between p-2.5 rounded-xl border ${checked ? 'border-meltsYellow bg-meltsYellow/10' : 'border-borderDark bg-bgDark'} cursor-pointer">
+                    <span class="flex items-center gap-2.5">
+                      <input type="checkbox" data-tpet="${p.id}" ${checked ? 'checked' : ''} class="accent-yellow-400 w-4 h-4" />
+                      <span class="text-xs font-semibold">${p.name}</span>
+                    </span>
+                    <span class="text-xs font-bold text-meltsYellow">+${fmt(p.price)}</span>
+                  </label>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      // 3. Burger / Combo + Meat Point
+      if (item.type === 'burger') {
+        html += `
+          <div class="space-y-2">
+            <p class="text-xs font-bold uppercase tracking-wider text-meltsYellow">Opção</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" data-combo="0" class="opt-combo p-3 rounded-xl border text-left transition ${!sheetState.isCombo ? 'border-meltsYellow bg-meltsYellow/15 text-white' : 'border-borderDark bg-bgDark text-textMuted'}">
+                <div class="text-sm font-bold">Apenas Burger</div>
+                <div class="text-xs font-extrabold text-meltsYellow">${fmt(item.price)}</div>
+              </button>
+              <button type="button" data-combo="1" class="opt-combo p-3 rounded-xl border text-left transition ${sheetState.isCombo ? 'border-meltsYellow bg-meltsYellow/15 text-white' : 'border-borderDark bg-bgDark text-textMuted'}">
+                <div class="text-sm font-bold">Combo (c/ refri)</div>
+                <div class="text-xs font-extrabold text-meltsYellow">${fmt(item.comboPrice)}</div>
+              </button>
+            </div>
+          </div>
+        `;
+      }
+      if ((item.type === 'burger' && !item.noPoint) || item.type === 'burger_simple') {
+        html += `
+          <div class="space-y-2">
+            <p class="text-xs font-bold uppercase tracking-wider text-meltsYellow">Ponto da Carne</p>
+            <div class="grid grid-cols-2 gap-2">
+              ${BURGER_POINTS.map(pt => `
+                <button type="button" data-pt="${pt}" class="opt-pt py-2.5 px-3 rounded-xl border text-xs font-bold transition ${sheetState.selectedPoint === pt ? 'border-meltsYellow bg-meltsYellow/15 text-white' : 'border-borderDark bg-bgDark text-textMuted'}">${pt}</button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      // 4. Spirit / Variants + Optional Flavor
+      if (item.type === 'variants_only' || item.type === 'spirit_flavor') {
+        html += `
+          <div class="space-y-2">
+            <p class="text-xs font-bold uppercase tracking-wider text-meltsYellow">Escolha a opção</p>
+            <div class="grid grid-cols-2 gap-2">
+              ${item.variants.map((v, i) => `
+                <button type="button" data-var="${i}" class="opt-var p-3 rounded-xl border text-left transition ${sheetState.selectedVariant === i ? 'border-meltsYellow bg-meltsYellow/15 text-white' : 'border-borderDark bg-bgDark text-textMuted'}">
+                  <div class="text-xs font-bold">${v.label}</div>
+                  <div class="text-xs font-extrabold text-meltsYellow">${fmt(v.price)}</div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+      if (item.flavors) {
+        html += `
+          <div class="space-y-2">
+            <p class="text-xs font-bold uppercase tracking-wider text-meltsYellow">Sabor / Opção</p>
+            <div class="flex flex-wrap gap-2">
+              ${item.flavors.map(f => `
+                <button type="button" data-flv="${f}" class="opt-flv px-3 py-2 rounded-xl border text-xs font-bold transition ${sheetState.selectedFlavor === f ? 'border-meltsYellow bg-meltsYellow/15 text-white' : 'border-borderDark bg-bgDark text-textMuted'}">${f}</button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      // 5. Juice Extras
+      if (item.type === 'juice') {
+        html += `
+          <div class="space-y-2">
+            <p class="text-xs font-bold uppercase tracking-wider text-meltsYellow">Adicionais (Opcional)</p>
+            <div class="space-y-1.5">
+              ${JUICE_EXTRAS.map(e => {
+                const checked = sheetState.selectedExtras.includes(e.id);
+                return `
+                  <label class="flex items-center justify-between p-2.5 rounded-xl border ${checked ? 'border-meltsYellow bg-meltsYellow/10' : 'border-borderDark bg-bgDark'} cursor-pointer">
+                    <span class="flex items-center gap-2.5">
+                      <input type="checkbox" data-extra="${e.id}" ${checked ? 'checked' : ''} class="accent-yellow-400 w-4 h-4" />
+                      <span class="text-xs font-semibold">${e.name}</span>
+                    </span>
+                    <span class="text-xs font-bold text-meltsYellow">+${fmt(e.price)}</span>
+                  </label>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      // 6. Editable Price (Chopp IPA)
+      if (item.type === 'editable_price') {
+        html += `
+          <div class="space-y-2">
+            <label for="customPriceInput" class="block text-xs font-bold uppercase tracking-wider text-meltsYellow">Valor unitário (R$)</label>
+            <input id="customPriceInput" type="number" step="0.50" min="0" value="${sheetState.customPrice}" class="w-full bg-bgDark border border-borderDark focus:border-meltsYellow focus:outline-none rounded-xl px-4 py-3 text-base font-bold text-white" />
+          </div>
+        `;
+      }
+
+      // Observation field (always available in sheet)
+      html += `
+        <div class="space-y-1.5">
+          <label for="sheetObsInput" class="block text-xs font-bold uppercase tracking-wider text-textMuted">Observação (Opcional)</label>
+          <input id="sheetObsInput" type="text" maxlength="80" placeholder="Ex: sem cebola, pouco gelo, sem picles..." value="${sheetState.obs}" class="w-full bg-bgDark border border-borderDark focus:border-meltsYellow focus:outline-none rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-textMuted" />
+        </div>
+      `;
+
+      body.innerHTML = html;
+
+      // Bind sheet interactions
+      body.querySelectorAll('.opt-var').forEach(b => b.onclick = () => {
+        sheetState.selectedVariant = Number(b.dataset.var);
+        renderSheetBody();
+      });
+      body.querySelectorAll('.opt-combo').forEach(b => b.onclick = () => {
+        sheetState.isCombo = b.dataset.combo === '1';
+        renderSheetBody();
+      });
+      body.querySelectorAll('.opt-pt').forEach(b => b.onclick = () => {
+        sheetState.selectedPoint = b.dataset.pt;
+        renderSheetBody();
+      });
+      body.querySelectorAll('.opt-flv').forEach(b => b.onclick = () => {
+        sheetState.selectedFlavor = b.dataset.flv;
+        renderSheetBody();
+      });
+      body.querySelectorAll('.opt-tbase').forEach(b => b.onclick = () => {
+        sheetState.tabuaBase = b.dataset.tbase;
+        renderSheetBody();
+      });
+      body.querySelectorAll('input[data-sauce]').forEach(cb => cb.onchange = () => {
+        const id = cb.dataset.sauce;
+        if (cb.checked) sheetState.selectedSauces.push(id);
+        else sheetState.selectedSauces = sheetState.selectedSauces.filter(x => x !== id);
+        renderSheetBody();
+      });
+      body.querySelectorAll('input[data-extra]').forEach(cb => cb.onchange = () => {
+        const id = cb.dataset.extra;
+        if (cb.checked) sheetState.selectedExtras.push(id);
+        else sheetState.selectedExtras = sheetState.selectedExtras.filter(x => x !== id);
+        renderSheetBody();
+      });
+      body.querySelectorAll('input[data-tpet]').forEach(cb => cb.onchange = () => {
+        const id = cb.dataset.tpet;
+        if (cb.checked) {
+          if (sheetState.tabuaPetiscos.length >= 2) {
+            cb.checked = false;
+            showToast('Escolha exatamente 2 petiscos');
+            return;
+          }
+          sheetState.tabuaPetiscos.push(id);
+        } else {
+          sheetState.tabuaPetiscos = sheetState.tabuaPetiscos.filter(x => x !== id);
+        }
+        renderSheetBody();
+      });
+      const cp = document.getElementById('customPriceInput');
+      if (cp) cp.oninput = () => { sheetState.customPrice = cp.value; updateSheetButton(); };
+      const obsEl = document.getElementById('sheetObsInput');
+      if (obsEl) obsEl.oninput = () => { sheetState.obs = obsEl.value; };
+
+      updateSheetButton();
+    }
+
+    document.getElementById('sheetAddBtn').addEventListener('click', () => {
+      if (!sheetState) return;
+      const { item } = sheetState;
+      const detailsParts = [];
+
+      if (item.type === 'portion') {
+        if (item.variants) detailsParts.push(item.variants[sheetState.selectedVariant].label);
+        if (sheetState.selectedSauces.length) {
+          const sNames = sheetState.selectedSauces.map(id => SAUCES.find(s => s.id === id)?.name).filter(Boolean);
+          detailsParts.push('Molhos: ' + sNames.join(', '));
+        }
+      } else if (item.type === 'tabua_wizard') {
+        if (sheetState.tabuaPetiscos.length !== 2) return;
+        const base = TABUA_BASES.find(b => b.id === sheetState.tabuaBase);
+        const pets = sheetState.tabuaPetiscos.map(id => TABUA_PETISCOS.find(p => p.id === id)?.name).filter(Boolean);
+        detailsParts.push(base.name, pets.join(' + '));
+      } else if (item.type === 'burger') {
+        detailsParts.push(sheetState.isCombo ? 'Combo (c/ refri)' : 'Apenas Burger');
+        if (!item.noPoint) detailsParts.push(sheetState.selectedPoint);
+      } else if (item.type === 'burger_simple') {
+        detailsParts.push(sheetState.selectedPoint);
+      } else if (item.type === 'variants_only' || item.type === 'spirit_flavor') {
+        detailsParts.push(item.variants[sheetState.selectedVariant].label);
+        if (sheetState.selectedFlavor) detailsParts.push(sheetState.selectedFlavor);
+      } else if (item.type === 'flavor_only') {
+        detailsParts.push(sheetState.selectedFlavor);
+      } else if (item.type === 'juice') {
+        if (sheetState.selectedExtras.length) {
+          const eNames = sheetState.selectedExtras.map(id => JUICE_EXTRAS.find(e => e.id === id)?.name).filter(Boolean);
+          detailsParts.push(eNames.join(', '));
+        }
+      }
+
+      addToCart({
+        name: item.name,
+        details: detailsParts.join(' • '),
+        unitPrice: calcSheetTotal(),
+        qty: 1,
+        obs: sheetState.obs.trim(),
+        addedBy: userName
+      });
+      closeItemSheet();
+    });
+
+    // ==================== CART OPERATIONS & UI ====================
+    function addToCart(entry) {
+      const existing = cartItems.find(
+        i => i.name === entry.name && i.details === entry.details && i.obs === entry.obs && i.unitPrice === entry.unitPrice && i.addedBy === entry.addedBy
+      );
+      if (existing) {
+        existing.qty += entry.qty;
+      } else {
+        cartItems.push({ id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, ...entry });
+      }
+      persistCart();
+      showToast(`Adicionado: ${entry.name}`);
+    }
+
+    function changeQty(itemId, delta) {
+      const idx = cartItems.findIndex(i => i.id === itemId);
+      if (idx === -1) return;
+      cartItems[idx].qty += delta;
+      if (cartItems[idx].qty <= 0) cartItems.splice(idx, 1);
+      persistCart();
+    }
+
+    function removeCartItem(itemId) {
+      cartItems = cartItems.filter(i => i.id !== itemId);
+      persistCart();
+    }
+
+    function renderCartUI() {
+      const totalQty = cartItems.reduce((acc, i) => acc + i.qty, 0);
+      const subtotal = cartItems.reduce((acc, i) => acc + i.unitPrice * i.qty, 0);
+      const fee = includeServiceFee ? subtotal * 0.1 : 0;
+      const total = subtotal + fee;
+      const perPerson = total / Math.max(1, splitPeople);
+
+      // Fixed bottom bar
+      const bar = document.getElementById('bottomCartBar');
+      document.getElementById('cartBarCount').textContent = totalQty;
+      document.getElementById('cartBarTotal').textContent = fmt(total);
+      bar.classList.toggle('translate-y-full', totalQty === 0);
+
+      // Drawer items
+      const list = document.getElementById('cartItemsList');
+      if (cartItems.length === 0) {
+        list.innerHTML = `<div class="text-center py-10 text-textMuted text-sm">Sua comanda ainda está vazia.<br/><span class="text-xs">Toque em + nos itens do cardápio para anotar.</span></div>`;
+      } else {
+        list.innerHTML = cartItems.map(item => `
+          <div class="bg-bgDark border border-borderDark rounded-2xl p-3 flex flex-col gap-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <h4 class="text-sm font-bold text-white leading-tight">${item.name}</h4>
+                  <span class="text-[10px] font-bold bg-meltsYellow/15 text-meltsYellow px-2 py-0.5 rounded-full">${item.addedBy || 'Eu'}</span>
+                </div>
+                ${item.details ? `<p class="text-[11px] text-textMuted mt-0.5">${item.details}</p>` : ''}
+                ${item.obs ? `<p class="text-[11px] text-amber-300/90 mt-0.5 italic">Obs: ${item.obs}</p>` : ''}
+              </div>
+              <button type="button" data-del="${item.id}" class="cart-del-btn text-textMuted hover:text-red-400 p-1 shrink-0" aria-label="Remover item">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </div>
+            <div class="flex items-center justify-between pt-1 border-t border-borderDark/60">
+              <span class="text-xs font-extrabold text-meltsYellow">${fmt(item.unitPrice * item.qty)}</span>
+              <div class="flex items-center gap-2.5 bg-cardDark border border-borderDark rounded-xl px-1.5 py-0.5">
+                <button type="button" data-dec="${item.id}" class="cart-dec-btn w-7 h-7 rounded-lg hover:bg-borderDark font-bold">−</button>
+                <span class="text-xs font-extrabold w-4 text-center">${item.qty}</span>
+                <button type="button" data-inc="${item.id}" class="cart-inc-btn w-7 h-7 rounded-lg hover:bg-borderDark font-bold">+</button>
+              </div>
+            </div>
+          </div>
+        `).join('');
+
+        list.querySelectorAll('.cart-dec-btn').forEach(b => b.onclick = () => changeQty(b.dataset.dec, -1));
+        list.querySelectorAll('.cart-inc-btn').forEach(b => b.onclick = () => changeQty(b.dataset.inc, 1));
+        list.querySelectorAll('.cart-del-btn').forEach(b => b.onclick = () => removeCartItem(b.dataset.del));
+      }
+
+      // Summary numbers
+      document.getElementById('summarySubtotal').textContent = fmt(subtotal);
+      document.getElementById('summaryFeeRow').classList.toggle('hidden', !includeServiceFee);
+      document.getElementById('summaryFee').textContent = fmt(fee);
+      document.getElementById('summaryTotal').textContent = fmt(total);
+
+      document.getElementById('splitCount').textContent = splitPeople === 1 ? '1 pessoa' : `${splitPeople} pessoas`;
+      document.getElementById('summarySplitRow').classList.toggle('hidden', splitPeople <= 1);
+      document.getElementById('summaryPerPerson').textContent = fmt(perPerson);
+    }
+
+    // ==================== MODALS & BUTTON BINDINGS ====================
+    const toggleSheet = (id, open) => {
+      const el = document.getElementById(id);
+      el.classList.toggle('sheet-hidden', !open);
+      el.classList.toggle('pointer-events-none', !open);
+      el.setAttribute('aria-hidden', String(!open));
+    };
+
+    document.getElementById('closeItemSheetBtn').onclick = closeItemSheet;
+    document.getElementById('itemSheetBackdrop').onclick = closeItemSheet;
+
+    document.getElementById('openCartBtn').onclick = () => toggleSheet('cartSheet', true);
+    document.getElementById('closeCartSheetBtn').onclick = () => toggleSheet('cartSheet', false);
+    document.getElementById('cartSheetBackdrop').onclick = () => toggleSheet('cartSheet', false);
+
+    document.getElementById('openComandaModalBtn').onclick = () => {
+      document.getElementById('comandaInput').value = comandaId;
+      document.getElementById('userNameInput').value = userName;
+      toggleSheet('comandaModal', true);
+    };
+    document.getElementById('closeComandaModalBtn').onclick = () => toggleSheet('comandaModal', false);
+    document.getElementById('comandaModalBackdrop').onclick = () => toggleSheet('comandaModal', false);
+
+    document.getElementById('saveComandaIdBtn').onclick = () => {
+      const val = document.getElementById('comandaInput').value;
+      userName = document.getElementById('userNameInput').value.trim() || 'Eu';
+      localStorage.setItem('melts_user_name', userName);
+      switchComanda(val);
+      toggleSheet('comandaModal', false);
+    };
+
+    document.getElementById('userNameInput').oninput = (e) => {
+      userName = e.target.value.trim() || 'Eu';
+      localStorage.setItem('melts_user_name', userName);
+    };
+
+    const getShareUrl = () => {
+      const url = new URL(window.location.href);
+      url.searchParams.set('comanda', comandaId);
+      return url.toString();
+    };
+
+    document.getElementById('copyShareLinkBtn').onclick = () => {
+      copyText(getShareUrl(), `Link da Comanda #${comandaId} copiado!`);
+    };
+
+    document.getElementById('shareWhatsAppBtn').onclick = () => {
+      const msg = `🍻 Vamos anotar juntos na *Comanda #${comandaId}* do Melts!\nAcesse: ${getShareUrl()}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+    };
+
+    document.getElementById('serviceFeeToggle').onchange = (e) => {
+      includeServiceFee = e.target.checked;
+      renderCartUI();
+    };
+    document.getElementById('splitMinusBtn').onclick = () => {
+      splitPeople = Math.max(1, splitPeople - 1);
+      renderCartUI();
+    };
+    document.getElementById('splitPlusBtn').onclick = () => {
+      splitPeople = Math.min(30, splitPeople + 1);
+      renderCartUI();
+    };
+
+    document.getElementById('copySummaryBtn').onclick = () => {
+      if (cartItems.length === 0) {
+        showToast('Comanda vazia!');
+        return;
+      }
+      const subtotal = cartItems.reduce((acc, i) => acc + i.unitPrice * i.qty, 0);
+      const fee = includeServiceFee ? subtotal * 0.1 : 0;
+      const total = subtotal + fee;
+
+      let text = `🧾 *COMANDA #${comandaId} — MELTS*\n\n`;
+      cartItems.forEach(i => {
+        text += `• ${i.qty}x ${i.name} (${fmt(i.unitPrice * i.qty)}) [${i.addedBy || 'Eu'}]\n`;
+        if (i.details) text += `   _${i.details}_\n`;
+        if (i.obs) text += `   Obs: ${i.obs}\n`;
+      });
+      text += `\nSubtotal: ${fmt(subtotal)}`;
+      if (includeServiceFee) text += `\nTaxa (10%): ${fmt(fee)}`;
+      text += `\n*Total: ${fmt(total)}*`;
+      if (splitPeople > 1) {
+        text += `\nDividido por ${splitPeople}: *${fmt(total / splitPeople)}/pessoa*`;
+      }
+      copyText(text, 'Resumo copiado para o WhatsApp!');
+    };
+
+    document.getElementById('clearCartBtn').onclick = async () => {
+      if (cartItems.length === 0) return;
+      const ok = await askConfirm('Limpar Comanda', `Deseja apagar todos os itens da Comanda #${comandaId}?`);
+      if (!ok) return;
+      cartItems = [];
+      persistCart();
+      showToast('Comanda limpa!');
+    };
+
+    // Instant Search
+    const searchInput = document.getElementById('searchInput');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+    searchInput.addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      clearSearchBtn.classList.toggle('hidden', !searchQuery);
+      renderMenu();
+    });
+    clearSearchBtn.addEventListener('click', () => {
+      searchQuery = '';
+      searchInput.value = '';
+      clearSearchBtn.classList.add('hidden');
+      renderMenu();
+    });
+
+    // ==================== BOOTSTRAP ====================
+    document.getElementById('headerComandaId').textContent = comandaId;
+    document.getElementById('drawerComandaId').textContent = comandaId;
+    updateUrlComanda(comandaId);
+    renderCategoryNav();
+    renderMenu();
+    renderCartUI();
+    initFirebase();
+  </script>
+</body>
+</html>
